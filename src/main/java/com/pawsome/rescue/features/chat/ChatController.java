@@ -117,7 +117,7 @@ public class ChatController {
 
         // 3. Store the file
         try {
-            String fileName = localStorageService.storeFile(mediaFile);
+            String fileName = localStorageService.storeFile(mediaFile,"chat");
             String fileAccessUrl = "/api/uploads/" + fileName; // URL for client access
 
             logger.info("Stored chat media file '{}' for chat ID {} by user ID {}. Access URL: {}", fileName, chatId, userId, fileAccessUrl);

@@ -125,6 +125,7 @@ public class TeamAssignmentService {
                     dto.setHasVehicle(user.getHasVehicle());
                     dto.setHasMedicineBox(user.getHasMedicineBox());
                     dto.setExperienceLevel(user.getExperienceLevel());
+                    dto.setCanProvideShelter(user.getCanProvideShelter());
                     dto.setHasShownInterest(interestedUserIds.contains(user.getId()));
                     dto.setIsEngagedInActiveCase(engagedUserIds.contains(user.getId()));
                     dto.setDistanceFromIncident(calculateDistance(

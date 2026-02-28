@@ -119,7 +119,7 @@ public class GlobalChatController {
         // Store the file
         try {
             logger.debug("Attempting to store media file...");
-            String fileName = localStorageService.storeFile(mediaFile);
+            String fileName = localStorageService.storeFile(mediaFile,"gchat");
             String fileAccessUrl = "/api/uploads/" + fileName; // Relative URL for client access
 
             logger.info("Stored global chat media file '{}' by user ID {}. Access URL: {}", fileName, userId, fileAccessUrl);

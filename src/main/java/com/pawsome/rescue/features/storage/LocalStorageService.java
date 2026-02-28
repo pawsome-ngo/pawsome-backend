@@ -32,26 +32,94 @@ public class LocalStorageService {
         }
     }
 
+    /**
+     * Stores a file with a UUID-based name. (Calls the prefixed version with empty prefix).
+     * @param file The file to store.
+     * @return The generated filename (e.g., "UUID.ext").
+     */
     public String storeFile(MultipartFile file) {
+        // Call the new method with an empty prefix for backward compatibility and non-chat uploads
+        return storeFile(file, "");
+    }
+
+    /**
+     * Stores a file with an optional prefix and a UUID-based name.
+     * Ensures the prefix is clean (alphanumeric + underscore).
+     * @param file The file to store.
+     * @param prefix A string to prepend to the UUID (e.g., "chat"). Should not include trailing underscore.
+     * @return The generated filename (e.g., "prefix_UUID.ext" or "UUID.ext" if prefix is empty/null).
+     */
+    public String storeFile(MultipartFile file, String prefix) {
+        if (file == null || file.isEmpty()) {
+            throw new StorageException("Failed to store empty file.");
+        }
         String originalFileName = StringUtils.cleanPath(file.getOriginalFilename());
         String fileExtension = "";
         try {
-            fileExtension = originalFileName.substring(originalFileName.lastIndexOf("."));
+            // Basic check for potentially malicious extensions or very long names
+            if (originalFileName == null || originalFileName.length() > 255 || originalFileName.matches(".*\\.(exe|bat|sh|php|js)$")) {
+                // Allow common media/doc types, reject others (adjust regex as needed)
+                if (!originalFileName.matches("(?i).*\\.(jpg|jpeg|png|gif|webp|mp4|mov|avi|mp3|wav|ogg|pdf|doc|docx|txt)$")) {
+                    logger.warn("Potentially unsafe or overly long filename rejected: {}", originalFileName);
+                    throw new StorageException("Invalid or potentially unsafe filename: " + originalFileName);
+                }
+            }
+            int lastDot = originalFileName.lastIndexOf(".");
+            if (lastDot != -1) {
+                fileExtension = originalFileName.substring(lastDot);
+                // Basic validation for extension length
+                if (fileExtension.length() > 6) {
+                    fileExtension = ""; // Ignore overly long extensions
+                    logger.warn("Ignoring potentially invalid file extension for original file: {}", originalFileName);
+                }
+            }
         } catch (Exception e) {
-            // No extension
+            logger.warn("Could not determine file extension for: {}", originalFileName, e);
+            fileExtension = ""; // Ensure it's empty on error
         }
-        String fileName = UUID.randomUUID().toString() + fileExtension;
+
+        // Clean the prefix: allow only letters, numbers, underscore. Add underscore if prefix exists.
+        String cleanPrefix = (prefix == null || prefix.isBlank())
+                ? ""
+                : prefix.replaceAll("[^a-zA-Z0-9_]", "") + "_";
+
+        String uniqueID = UUID.randomUUID().toString();
+        // Construct filename: prefix_UUID.extension (or UUID.extension if no prefix)
+        String finalFileName = cleanPrefix + uniqueID + fileExtension;
 
         try {
-            if(fileName.contains("..")) {
-                throw new StorageException("Sorry! Filename contains invalid path sequence " + originalFileName);
+            // Final security check on the generated name
+            if (finalFileName.contains("..")) {
+                throw new StorageException("Generated filename contains invalid path sequence: " + finalFileName);
             }
 
-            Path targetLocation = this.fileStorageLocation.resolve(fileName);
+            Path targetLocation = this.fileStorageLocation.resolve(finalFileName).normalize();
+
+            // Double check it's still within the storage location after normalization
+            if (!targetLocation.startsWith(this.fileStorageLocation)) {
+                throw new StorageException("Target path is outside storage directory: " + finalFileName);
+            }
+
+            // Prevent overwriting - though UUID makes this highly unlikely
+            if (Files.exists(targetLocation)) {
+                logger.error("Generated filename collision (highly unlikely): {}", finalFileName);
+                // Regenerate or throw error
+                finalFileName = cleanPrefix + UUID.randomUUID().toString() + fileExtension; // Try one more time
+                targetLocation = this.fileStorageLocation.resolve(finalFileName).normalize();
+                if (Files.exists(targetLocation) || !targetLocation.startsWith(this.fileStorageLocation)) { // Check again
+                    throw new StorageException("Filename collision occurred after retry for: " + finalFileName);
+                }
+            }
+
+
+            // Copy the file to the target location
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
-            return fileName;
+            logger.info("Stored file successfully: {}", finalFileName);
+            return finalFileName; // Return the actual filename (e.g., "chat_UUID.ext")
+
         } catch (IOException ex) {
-            throw new StorageException("Could not store file " + fileName + ". Please try again!", ex);
+            logger.error("Could not store file {}. Original name: {}", finalFileName, originalFileName, ex);
+            throw new StorageException("Could not store file " + finalFileName + ". Please try again!", ex);
         }
     }
 

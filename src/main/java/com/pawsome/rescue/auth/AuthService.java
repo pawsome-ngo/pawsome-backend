@@ -1,7 +1,6 @@
 package com.pawsome.rescue.auth;
 
 import com.pawsome.rescue.auth.dto.SignUpDto;
-import com.pawsome.rescue.auth.entity.Credentials;
 import com.pawsome.rescue.auth.entity.Role;
 import com.pawsome.rescue.auth.entity.User;
 import com.pawsome.rescue.auth.entity.UserRole;
@@ -9,25 +8,22 @@ import com.pawsome.rescue.auth.repository.CredentialsRepository;
 import com.pawsome.rescue.auth.repository.RoleRepository;
 import com.pawsome.rescue.auth.repository.UserRepository;
 import com.pawsome.rescue.auth.repository.UserRoleRepository;
-import com.pawsome.rescue.features.user.entity.UserStats;
-// --- ✨ Import Notification classes and Logger ---
 import com.pawsome.rescue.features.notification.NotificationService;
 import com.pawsome.rescue.features.notification.NotificationType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-// --- End Imports ---
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.pawsome.rescue.auth.entity.PendingUser; // <-- Add import
+import com.pawsome.rescue.auth.entity.PendingUser;
 import com.pawsome.rescue.auth.repository.PendingUserRepository;
 
-import java.util.List; // <-- Import List
-import java.util.Optional;
-import java.util.stream.Collectors; // <-- Import Collectors
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class AuthService {
@@ -80,8 +76,42 @@ public class AuthService {
         PendingUser pendingUser = new PendingUser();
         pendingUser.setUsername(signUpDto.getUsername());
         pendingUser.setPasswordHash(passwordEncoder.encode(signUpDto.getPassword())); // Hash password here
-        pendingUser.setFirstName(signUpDto.getFirstName());
-        pendingUser.setLastName(signUpDto.getLastName());
+        String rawFirstName = signUpDto.getFirstName();
+        String rawLastName = signUpDto.getLastName();
+
+        // Handle nulls and trim whitespace
+        rawFirstName = (rawFirstName == null) ? "" : rawFirstName.trim();
+        rawLastName = (rawLastName == null) ? "" : rawLastName.trim();
+
+        String[] firstNameParts = rawFirstName.split("\\s+");
+
+        String finalFirstName = "";
+        String overflowToLastName = "";
+
+        // 1. Get the first part as the first name
+        if (firstNameParts.length > 0 && !firstNameParts[0].isEmpty()) {
+            finalFirstName = firstNameParts[0];
+        }
+
+        // 2. Get all other parts (if any) to prepend to the last name
+        if (firstNameParts.length > 1) {
+            overflowToLastName = Arrays.stream(firstNameParts, 1, firstNameParts.length)
+                    .filter(part -> !part.isEmpty())
+                    .collect(Collectors.joining(" "));
+        }
+
+        // 3. Construct the final last name
+        String finalLastName;
+        if (!overflowToLastName.isEmpty()) {
+            finalLastName = (overflowToLastName + " " + rawLastName).trim();
+        } else {
+            finalLastName = rawLastName;
+        }
+
+        // 4. Apply capitalization and set the values
+        pendingUser.setFirstName(capitalizeWords(finalFirstName));
+        pendingUser.setLastName(capitalizeWords(finalLastName));
+        // --- End Name Processing Logic ---
         pendingUser.setPhoneNumber(signUpDto.getPhoneNumber());
         pendingUser.setAddress(signUpDto.getAddress());
         pendingUser.setMotivation(signUpDto.getMotivation());
@@ -130,6 +160,17 @@ public class AuthService {
         }
 
         return savedPendingUser; // Return the saved PendingUser
+    }
+
+    private String capitalizeWords(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            return "";
+        }
+
+        return Arrays.stream(input.trim().split("\\s+"))
+                .filter(word -> !word.isEmpty())
+                .map(word -> word.substring(0, 1).toUpperCase() + word.substring(1).toLowerCase())
+                .collect(Collectors.joining(" "));
     }
 
     public void authenticate(String username, String password) {

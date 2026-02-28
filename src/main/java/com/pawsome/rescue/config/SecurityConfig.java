@@ -58,11 +58,14 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.asList(
-                "https://pawsome.buzz",
-                "https://www.pawsome.org.in",
-                "http://192.168.1.4:5173",
-                "http://localhost:8080",
+//                "https://pawsome.buzz",
+//                "https://www.pawsome.org.in",
                 "http://localhost:5173"
+//                ,"https://pawsome-ngo.github.io"
+//                ,"http://192.168.1.7:5173"
+//                ,"http://192.168.1.10:5173",
+//                "http://localhost:5173"
+//                ,"http://localhost:5173"
         ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList(

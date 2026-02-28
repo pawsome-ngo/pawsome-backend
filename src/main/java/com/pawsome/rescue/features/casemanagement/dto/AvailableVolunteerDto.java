@@ -15,5 +15,6 @@ public class AvailableVolunteerDto {
     private Boolean hasShownInterest;
     private Boolean isEngagedInActiveCase;
     private Double distanceFromIncident;
+    private Boolean canProvideShelter;
     private Boolean hasPreviouslyWorkedOnIncident;
 }

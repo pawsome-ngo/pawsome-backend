@@ -17,6 +17,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+
 import java.util.List;
 
 @Configuration
@@ -39,15 +40,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
                 .setAllowedOrigins(
-                        "https://pawsome.buzz",
-                        "https://pawsome.org.in",
-                        "https://api.pawsome.buzz",
-                        "http://192.168.1.4:5173",
-                        "http://localhost:8080",
-                        "http://localhost:5173"
+                        "https://pawsome.buzz"
+                        ,"https://pawsome-ngo.github.io"
+//                        ,"https://pawsome.org.in",
+//                        "https://api.pawsome.buzz",
+//                        ,"http://192.168.1.7:5173"
+//                        "http://localhost:5173"
+//                        "http://localhost:5173"
                 )
                 .withSockJS();
     }
+
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(new ChannelInterceptor() {

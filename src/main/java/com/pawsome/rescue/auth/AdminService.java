@@ -13,6 +13,8 @@ import com.pawsome.rescue.features.chat.ChatService;
 import com.pawsome.rescue.features.chat.repository.ChatGroupRepository;
 import com.pawsome.rescue.features.globalchat.entity.GlobalChatMessage;
 import com.pawsome.rescue.features.globalchat.repository.GlobalChatMessageRepository;
+import com.pawsome.rescue.features.globalchat.repository.GlobalChatReactionRepository;
+import com.pawsome.rescue.features.globalchat.repository.GlobalChatReadReceiptRepository;
 import com.pawsome.rescue.features.globalchat.service.GlobalChatService;
 import com.pawsome.rescue.features.incident.repository.*;
 import com.pawsome.rescue.features.inventory.repository.*;
@@ -75,6 +77,8 @@ public class AdminService {
     @Autowired private GlobalChatService globalChatService;
 
     @Autowired private GlobalChatMessageRepository globalChatMessageRepository;
+    @Autowired private GlobalChatReactionRepository globalChatReactionRepository;
+    @Autowired private GlobalChatReadReceiptRepository globalChatReadReceiptRepository;
 
 
 
@@ -537,6 +541,7 @@ public class AdminService {
             AtomicInteger deletedCount = new AtomicInteger(0);
             allMessages.forEach(msg -> {
                 deleteMessageAndMedia(msg);
+
                 deletedCount.incrementAndGet();
             });
             logger.info("Deleted {} global chat messages and associated media.", deletedCount.get());
@@ -592,6 +597,8 @@ public class AdminService {
                     // Decide if you want to continue deleting the message even if file deletion fails
                 }
             }
+            globalChatReactionRepository.deleteByMessageId(message.getId());
+            globalChatReadReceiptRepository.deleteByMessageId(message.getId());
             // Delete the message from the repository
             globalChatMessageRepository.delete(message);
         } catch (Exception e) {
